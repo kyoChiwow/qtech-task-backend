@@ -1,3 +1,5 @@
+/* eslint-disable prefer-const */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response } from "express";
 import httpStatus from "http-status-codes";
 import { catchAsync } from "../../utils/catchAsync";
@@ -16,15 +18,26 @@ const createJob = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllJobs = catchAsync(async (req: Request, res: Response) => {
-    const result = await JobService.getAllJobs();
+  const { search, category, location } = req.query;
+  let filter: any = {};
+  if (search) {
+    const searchRegex = new RegExp(search as string, "i");
+    filter.$or = [
+      { title: searchRegex },
+      { company: searchRegex },
+      { description: searchRegex },
+    ];
+  }
+  if (category) filter.category = category;
+  if (location) filter.location = new RegExp(location as string, "i");
 
-    sendResponse(res, {
-      statusCode: httpStatus.OK,
-      success: true,
-      message: "Jobs fetched successfully",
-      data: result.data,
-      meta: result.meta,
-    })
+  const result = await JobService.getAllJobs(filter);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Jobs fetched successfully",
+    data: result,
+  });
 });
 
 const getJobsById = catchAsync(async (req: Request, res: Response) => {
@@ -53,5 +66,5 @@ export const JobControllers = {
   createJob,
   getAllJobs,
   getJobsById,
-  deleteJobById
+  deleteJobById,
 };
